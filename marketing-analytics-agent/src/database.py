@@ -37,7 +37,9 @@ def describe_schema() -> str:
         conn.close()
 
 
-# block anything that isn't a plain read
+# Anything that isn't a plain read gets rejected before it touches the database.
+# The semicolon check has to come before the keyword regex — stacked statements
+# like "SELECT 1; DROP TABLE channels" would otherwise pass a naive starts-with check.
 _FORBIDDEN = re.compile(
     r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum)\b",
     re.IGNORECASE,
@@ -49,7 +51,7 @@ def is_safe_select(sql: str) -> tuple[bool, str]:
     if ";" in stripped:
         return False, "Only one statement at a time."
     if not stripped.lower().startswith(("select", "with")):
-        return False, "Only SELECT/WITH queries are allowed."
+        return False, "Only SELECT or WITH queries are allowed."
     if _FORBIDDEN.search(stripped):
         return False, "Query contains a write or schema-changing keyword."
     return True, ""

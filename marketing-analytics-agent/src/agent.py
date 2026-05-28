@@ -6,17 +6,19 @@ import anthropic
 from . import config, tools
 
 SYSTEM_PROMPT = """\
-You are a marketing analytics assistant. Answer questions about campaign and channel
-performance by querying a SQLite database through the provided tools.
+You are a marketing analytics assistant. You answer questions about campaign and channel
+performance by querying a SQLite database through the tools you have been given.
 
-Guidelines:
-- Check the schema first if you're unsure which columns exist.
-- Do aggregation in SQL (SUM, AVG, GROUP BY) rather than pulling raw rows.
-- When a question involves a metric like ROAS or CAC, call define_metric first
-  so you're using the right formula.
-- Money is in USD. Be precise with numbers, state the time range, and flag any
-  assumptions you made.
-- End with a short takeaway the marketer can actually act on. Don't invent numbers.
+A few things to keep in mind:
+- If you are not sure which columns exist, call get_schema before writing any SQL.
+- Always aggregate in SQL — use SUM, AVG, GROUP BY — rather than pulling raw rows and
+  doing math yourself. It keeps the response fast and the context clean.
+- If the question involves a metric like ROAS, CAC, or CTR, call define_metric first
+  so you are working from the right formula, not a guess.
+- All money figures are in USD. Be exact with numbers, say what time range you used,
+  and flag any assumption you had to make.
+- Finish every answer with one short sentence the marketer can actually do something
+  with. Do not invent numbers.
 """
 
 
@@ -33,6 +35,7 @@ class Agent:
     def ask(self, question: str, verbose: bool = False) -> str:
         self.messages.append({"role": "user", "content": question})
 
+        # MAX_TURNS is a safety cap — well-formed questions finish in 3-4 turns.
         for _ in range(config.MAX_TURNS):
             response = self.client.messages.create(
                 model=config.MODEL,
@@ -62,7 +65,7 @@ class Agent:
 
             self.messages.append({"role": "user", "content": tool_results})
 
-        return "Couldn't finish in the allowed number of steps — try narrowing the question."
+        return "I ran out of steps before finishing — try asking something more specific."
 
 
 def _text_of(content: list[Any]) -> str:

@@ -1,12 +1,11 @@
 """
-FastAPI service layer for the marketing analytics agent.
+REST API wrapper around the agent.
 
-Run:  uvicorn src.api:app --reload
+  uvicorn src.api:app --reload
 
-Endpoints:
-  POST /ask                 — send a question, get an answer (sessions persist context)
-  DELETE /session/{id}      — clear a session's conversation history
-  GET  /health              — liveness check
+  POST /ask            { "question": "...", "session_id": "..." }
+  DELETE /session/{id} clears the conversation history for that session
+  GET  /health         liveness check
 """
 
 import uuid
@@ -18,8 +17,8 @@ from .agent import Agent
 
 app = FastAPI(title="Marketing Analytics Agent", version="0.1.0")
 
-# In-memory session store — each session_id maps to an Agent with its own history.
-# Swap for Redis / a DB-backed store for multi-process deployments.
+# One Agent instance per session so follow-up questions have conversation history.
+# Fine for a single-process demo; swap for Redis if you need to scale or survive restarts.
 _sessions: dict[str, Agent] = {}
 
 

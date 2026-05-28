@@ -30,13 +30,18 @@ def _tokens(text: str) -> set[str]:
 
 
 def lookup(query: str, k: int = 3) -> list[str]:
-    """Return up to k glossary entries relevant to the query."""
+    """Return up to k glossary entries that match the query by token overlap.
+
+    The interface mirrors what a vector store would expose — same signature,
+    just keyword overlap instead of dense embeddings. Swapping backends is
+    a one-file change.
+    """
     q_tokens = _tokens(query)
     scored = []
     for term, definition in GLOSSARY.items():
         score = len(q_tokens & _tokens(term + " " + definition))
         if term.lower() in query.lower():
-            score += 5  # boost exact acronym matches
+            score += 5  # exact acronym in the query is a strong signal
         if score:
             scored.append((score, f"{term}: {definition}"))
 

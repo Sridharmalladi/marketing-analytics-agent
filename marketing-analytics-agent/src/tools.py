@@ -2,6 +2,7 @@ from typing import Any
 
 from . import database, glossary
 
+# NULLIF(denominator, 0) prevents division-by-zero on channels with no spend or clicks.
 _METRIC_SQL: dict[str, str] = {
     "spend":       "SUM(dp.spend)",
     "revenue":     "SUM(dp.revenue)",
@@ -76,23 +77,25 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "name": "get_schema",
         "description": (
-            "Return the database schema (tables and columns). Call this first "
-            "if you're not sure which tables or columns exist."
+            "Returns the table and column layout of the marketing database. "
+            "Call this before writing SQL if you are not sure which columns exist — "
+            "it prevents hallucinated column names."
         ),
         "input_schema": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "query_database",
         "description": (
-            "Run a read-only SELECT against the marketing database and return rows. "
-            "Use SQLite syntax. Aggregate in SQL where possible. Never modify data."
+            "Runs a read-only SELECT against the marketing database and returns the rows. "
+            "Write standard SQLite SQL. Do your aggregation in SQL (SUM, GROUP BY) rather "
+            "than pulling raw rows. The database will reject anything that isn't a SELECT."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "sql": {
                     "type": "string",
-                    "description": "A single SQLite SELECT statement.",
+                    "description": "A single SQLite SELECT or WITH statement.",
                 }
             },
             "required": ["sql"],
@@ -101,15 +104,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "name": "define_metric",
         "description": (
-            "Look up the business definition of a marketing metric "
-            "(e.g. ROAS, CAC, CTR) before computing or explaining it."
+            "Looks up the business definition and formula for a marketing metric — "
+            "things like ROAS, CAC, CTR, CVR, or incrementality. "
+            "Call this before computing or explaining a metric so you use the right formula."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "term": {
                     "type": "string",
-                    "description": "The metric name or phrase to look up.",
+                    "description": "The metric name or phrase to look up, e.g. 'ROAS' or 'customer acquisition cost'.",
                 }
             },
             "required": ["term"],
@@ -118,10 +122,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "name": "get_trend",
         "description": (
-            "Aggregate a marketing metric over time to show trends. "
-            "Use this for 'how did X trend', 'week over week', 'month over month' questions. "
-            "Supports optional breakdown by channel or campaign. "
-            "Available metrics: spend, revenue, clicks, impressions, conversions, roas, cac, ctr, cvr."
+            "Aggregates a marketing metric over time and returns a time series. "
+            "Use this for trend, week-over-week, or month-over-month questions. "
+            "You can optionally break the series down by channel or campaign. "
+            "Supported metrics: spend, revenue, clicks, impressions, conversions, roas, cac, ctr, cvr."
         ),
         "input_schema": {
             "type": "object",
@@ -129,19 +133,19 @@ TOOL_SPECS: list[dict[str, Any]] = [
                 "metric": {
                     "type": "string",
                     "description": (
-                        "The metric to trend. One of: spend, revenue, clicks, "
+                        "Which metric to trend. One of: spend, revenue, clicks, "
                         "impressions, conversions, roas, cac, ctr, cvr."
                     ),
                 },
                 "granularity": {
                     "type": "string",
                     "enum": ["day", "week", "month"],
-                    "description": "Time bucket size. Default: week.",
+                    "description": "How to bucket the time axis. Defaults to week.",
                 },
                 "dimension": {
                     "type": "string",
                     "enum": ["channel", "campaign"],
-                    "description": "Optional breakdown. Omit for blended totals.",
+                    "description": "Split the series by this dimension. Leave it out for blended totals.",
                 },
             },
             "required": ["metric"],
