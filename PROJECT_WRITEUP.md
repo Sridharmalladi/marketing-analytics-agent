@@ -32,18 +32,23 @@ a vector store would expose, so swapping the current keyword-overlap logic for p
 later is a one-file change. The service is exposed as both a CLI for development and a
 FastAPI REST endpoint for integration.
 
-## My Contribution — The Safety Layer and Retrieval Design
+## My Contribution — Using AI to Architect, Build, and Improve the System
 
-My main contribution was designing the loop from scratch and building the two layers
-underneath it — the SQL safety validator and the metric glossary. The safety layer in
-`database.py` was the piece that required the most thought. Letting a language model
-generate SQL against a live database is a real risk: a confused model could try to write
-or delete data. I built a validator that strips trailing semicolons, checks for stacked
-statements (a naive starts-with-SELECT check fails against `SELECT 1; DROP TABLE
-channels`), and runs a regex over forbidden keywords before any query reaches the
-database. I also shaped the glossary interface deliberately from the start — it looks
-exactly like a vector store from the outside, so upgrading the retrieval backend later
-would be a straightforward swap rather than something that touches the agent at all.
+Nothing in this project was hard-coded by hand in the traditional sense. I used AI
+tools throughout — to decide the architecture, write the implementation, identify
+bottlenecks, and iterate on solutions. My contribution was in the direction and
+judgment: knowing what to build, how to frame the problem for the AI, evaluating what
+it produced, and pushing on the parts that weren't good enough. Early decisions like
+skipping a framework and writing a transparent 80-line loop came from conversations with
+AI where I kept asking "what would break if something went wrong here?" and working
+through the answers. The SQL safety layer, the glossary interface designed to mirror a
+vector store, the row cap on query results — none of those were obvious starting points.
+They emerged from using AI to stress-test the design and surface the failure modes
+before they became real problems. I also used AI to think through scalability: where
+sessions would break down under load, why in-memory state doesn't survive restarts, and
+what a Postgres and Redis upgrade path would look like without rewriting the agent. The
+skill here was less about writing code line by line and more about knowing what
+questions to ask, which answers to trust, and where to push back and iterate.
 
 ## Challenges — What Breaks When You Trust a Model With a Live Database
 
