@@ -1,5 +1,7 @@
 # Marketing Analytics Agent
 
+## The Problem — Turning Data Into Answers Without an Analyst in the Loop
+
 The frustration that led me to build this was something I had seen repeatedly: marketing
 teams generate a huge amount of performance data every single day — spend, clicks,
 conversions, and revenue broken down by campaign and channel — but the people most
@@ -10,6 +12,8 @@ questions someone thought to hardcode into them months earlier. I wanted to buil
 something that removed that bottleneck — you type a question in plain English, you get
 back the actual number, the SQL that produced it, and a short takeaway you can act on,
 all within a few seconds and no ticket required.
+
+## Architecture — A Transparent Agent Loop Built From Scratch
 
 The system is built around Claude (`claude-sonnet-4-6`) as the reasoning engine with a
 hand-written agentic loop in Python — no LangChain or abstraction layer on top of the
@@ -28,6 +32,8 @@ a vector store would expose, so swapping the current keyword-overlap logic for p
 later is a one-file change. The service is exposed as both a CLI for development and a
 FastAPI REST endpoint for integration.
 
+## My Contribution — The Safety Layer and Retrieval Design
+
 My main contribution was designing the loop from scratch and building the two layers
 underneath it — the SQL safety validator and the metric glossary. The safety layer in
 `database.py` was the piece that required the most thought. Letting a language model
@@ -38,6 +44,8 @@ channels`), and runs a regex over forbidden keywords before any query reaches th
 database. I also shaped the glossary interface deliberately from the start — it looks
 exactly like a vector store from the outside, so upgrading the retrieval backend later
 would be a straightforward swap rather than something that touches the agent at all.
+
+## Challenges — What Breaks When You Trust a Model With a Live Database
 
 The two hardest problems I ran into both came from the same root cause: trusting a
 language model to write SQL against a schema it had never directly seen. Early on, the
