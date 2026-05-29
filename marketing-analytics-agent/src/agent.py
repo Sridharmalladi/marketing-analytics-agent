@@ -37,13 +37,16 @@ class Agent:
 
         # MAX_TURNS is a safety cap — well-formed questions finish in 3-4 turns.
         for _ in range(config.MAX_TURNS):
-            response = self.client.messages.create(
-                model=config.MODEL,
-                max_tokens=1500,
-                system=SYSTEM_PROMPT,
-                tools=tools.TOOL_SPECS,
-                messages=self.messages,
-            )
+            try:
+                response = self.client.messages.create(
+                    model=config.MODEL,
+                    max_tokens=1500,
+                    system=SYSTEM_PROMPT,
+                    tools=tools.TOOL_SPECS,
+                    messages=self.messages,
+                )
+            except anthropic.APIError as e:
+                return f"API error — {e}. Check your key and try again."
 
             self.messages.append({"role": "assistant", "content": response.content})
 

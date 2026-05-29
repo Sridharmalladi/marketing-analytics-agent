@@ -11,6 +11,8 @@ _METRIC_SQL: dict[str, str] = {
     "conversions": "SUM(dp.conversions)",
     "roas":        "ROUND(SUM(dp.revenue) / NULLIF(SUM(dp.spend), 0), 2)",
     "cac":         "ROUND(SUM(dp.spend) / NULLIF(SUM(dp.conversions), 0), 2)",
+    "cpc":         "ROUND(SUM(dp.spend) / NULLIF(SUM(dp.clicks), 0), 2)",
+    "aov":         "ROUND(SUM(dp.revenue) / NULLIF(SUM(dp.conversions), 0), 2)",
     "ctr":         "ROUND(CAST(SUM(dp.clicks) AS REAL) / NULLIF(SUM(dp.impressions), 0), 4)",
     "cvr":         "ROUND(CAST(SUM(dp.conversions) AS REAL) / NULLIF(SUM(dp.clicks), 0), 4)",
 }
@@ -125,7 +127,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "Aggregates a marketing metric over time and returns a time series. "
             "Use this for trend, week-over-week, or month-over-month questions. "
             "You can optionally break the series down by channel or campaign. "
-            "Supported metrics: spend, revenue, clicks, impressions, conversions, roas, cac, ctr, cvr."
+            "Supported metrics: spend, revenue, clicks, impressions, conversions, roas, cac, cpc, aov, ctr, cvr."
         ),
         "input_schema": {
             "type": "object",
@@ -134,7 +136,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "Which metric to trend. One of: spend, revenue, clicks, "
-                        "impressions, conversions, roas, cac, ctr, cvr."
+                        "impressions, conversions, roas, cac, cpc, aov, ctr, cvr."
                     ),
                 },
                 "granularity": {
