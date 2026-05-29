@@ -1,3 +1,11 @@
+"""
+Database layer — SQLite connection management, schema introspection, and SQL safety.
+
+All queries pass through is_safe_select() before execution. The connection is opened
+and closed per-call rather than held open, which keeps things simple for a single-file
+SQLite setup.
+"""
+
 import re
 import sqlite3
 from typing import Any
@@ -12,12 +20,12 @@ def _connect() -> sqlite3.Connection:
             "Run `python data/seed.py` first."
         )
     conn = sqlite3.connect(config.DB_PATH)
-    conn.row_factory = sqlite3.Row
+    conn.row_factory = sqlite3.Row  # lets us access columns by name
     return conn
 
 
 def describe_schema() -> str:
-    """Pull the table/column layout from SQLite and return it as plain text."""
+    """Return the table/column layout as plain text for the model to read."""
     conn = _connect()
     try:
         tables = [
@@ -38,8 +46,8 @@ def describe_schema() -> str:
 
 
 # Anything that isn't a plain read gets rejected before it touches the database.
-# The semicolon check has to come before the keyword regex — stacked statements
-# like "SELECT 1; DROP TABLE channels" would otherwise pass a naive starts-with check.
+# The semicolon check must come before the keyword regex — stacked statements like
+# "SELECT 1; DROP TABLE channels" would otherwise pass a naive starts-with check.
 _FORBIDDEN = re.compile(
     r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum)\b",
     re.IGNORECASE,
@@ -47,6 +55,7 @@ _FORBIDDEN = re.compile(
 
 
 def is_safe_select(sql: str) -> tuple[bool, str]:
+    """Return (True, '') if sql is a safe read-only query, or (False, reason) if not."""
     stripped = sql.strip().rstrip(";").strip()
     if ";" in stripped:
         return False, "Only one statement at a time."
@@ -58,6 +67,7 @@ def is_safe_select(sql: str) -> tuple[bool, str]:
 
 
 def run_select(sql: str) -> dict[str, Any]:
+    """Validate and execute a SELECT, returning rows plus metadata."""
     if config.READ_ONLY:
         ok, reason = is_safe_select(sql)
         if not ok:
@@ -67,6 +77,8 @@ def run_select(sql: str) -> dict[str, Any]:
     try:
         cur = conn.execute(sql)
         rows = [dict(r) for r in cur.fetchmany(config.MAX_ROWS)]
+        # A second fetchmany(1) tells us whether the result set was cut short
+        # without loading all remaining rows into memory.
         truncated = len(cur.fetchmany(1)) > 0
         return {
             "rows": rows,

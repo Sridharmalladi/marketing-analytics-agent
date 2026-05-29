@@ -1,3 +1,11 @@
+"""
+Core agent loop — orchestrates the conversation between the user, Claude, and the tools.
+
+The loop is intentionally simple and framework-free: append the user message, call the
+model, check stop_reason, run any requested tools, repeat. Everything is visible in this
+file, which makes it easy to trace what happened on any given question.
+"""
+
 import json
 from typing import Any
 
@@ -29,13 +37,13 @@ class Agent:
                 "ANTHROPIC_API_KEY not set. Copy .env.example to .env and add your key."
             )
         self.client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-        # keep conversation history so follow-up questions have context
+        # Conversation history persists across calls so follow-up questions have context.
         self.messages: list[dict[str, Any]] = []
 
     def ask(self, question: str, verbose: bool = False) -> str:
         self.messages.append({"role": "user", "content": question})
 
-        # MAX_TURNS is a safety cap — well-formed questions finish in 3-4 turns.
+        # MAX_TURNS is a safety cap — well-formed questions finish in 3–4 turns.
         for _ in range(config.MAX_TURNS):
             try:
                 response = self.client.messages.create(
@@ -50,9 +58,11 @@ class Agent:
 
             self.messages.append({"role": "assistant", "content": response.content})
 
+            # If the model didn't ask for a tool, it's done — return the final answer.
             if response.stop_reason != "tool_use":
                 return _text_of(response.content)
 
+            # Run every tool the model requested and collect the results.
             tool_results = []
             for block in response.content:
                 if block.type != "tool_use":
@@ -72,4 +82,5 @@ class Agent:
 
 
 def _text_of(content: list[Any]) -> str:
+    """Extract plain text from the model's response content blocks."""
     return "\n".join(b.text for b in content if getattr(b, "type", None) == "text").strip()

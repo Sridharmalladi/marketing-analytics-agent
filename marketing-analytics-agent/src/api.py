@@ -1,11 +1,15 @@
 """
-REST API wrapper around the agent.
+REST API — wraps the agent with session management so clients can have multi-turn
+conversations over HTTP.
 
-  uvicorn src.api:app --reload
+Run:  uvicorn src.api:app --reload
 
-  POST /ask            { "question": "...", "session_id": "..." }
-  DELETE /session/{id} clears the conversation history for that session
-  GET  /health         liveness check
+Endpoints
+---------
+POST   /ask              Ask a question. Pass session_id to continue an existing
+                         conversation; omit it to start a new one.
+DELETE /session/{id}     Clear the conversation history for a session.
+GET    /health           Liveness check — returns active session count.
 """
 
 import uuid
@@ -17,8 +21,8 @@ from .agent import Agent
 
 app = FastAPI(title="Marketing Analytics Agent", version="0.1.0")
 
-# One Agent instance per session so follow-up questions have conversation history.
-# Fine for a single-process demo; swap for Redis if you need to scale or survive restarts.
+# One Agent instance per session so follow-up questions carry full conversation history.
+# This is in-memory and single-process — swap for Redis to scale or survive restarts.
 _sessions: dict[str, Agent] = {}
 
 
@@ -30,7 +34,7 @@ class AskRequest(BaseModel):
 
 class AskResponse(BaseModel):
     answer: str
-    session_id: str  # echo back so the client can continue the conversation
+    session_id: str  # echoed back so the client can continue the conversation
 
 
 @app.get("/health")

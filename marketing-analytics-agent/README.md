@@ -103,10 +103,3 @@ pytest -q
   any write or schema keyword gets rejected (`src/database.py`).
 - Results are capped at `MAX_ROWS` so a broad query can't dump a whole table into context.
 - The loop stops at `MAX_TURNS` to handle cases where a question is unanswerable.
-
-## Things I'd add next
-
-- Swap the keyword glossary for dense embeddings (pgvector / Pinecone) — the `lookup()` interface is the same, only the backend changes.
-- A charting tool that renders `get_trend` output as a time-series plot.
-- Persist sessions to Redis so the API survives restarts and scales across workers.
-- Add LangSmith (or structured JSON logging) for tracing tool calls in production.
